@@ -6,6 +6,7 @@ resources:
   - httproute.yaml
   - servicemonitor.yaml
   - warmup-job.yaml
+  - postgres.yaml
 # Grafana's dashboard sidecar loads any ConfigMap with this label
 configMapGenerator:
   - name: hello-db-dashboard
