@@ -19,4 +19,4 @@ configMapGenerator:
 # CI rewrites newTag on every build
 images:
   - name: ghcr.io/amineer/hello-db
-    newTag: 7781cf8
+    newTag: 5709a91
