@@ -1,0 +1,18 @@
+# ExternalDNS publishes the hostname; the wildcard cert on lab-gw covers it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hello-db
+  labels:
+    app.kubernetes.io/name: hello-db
+spec:
+  parentRefs:
+    - name: lab-gw
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - hello-db.lab.internal
+  rules:
+    - backendRefs:
+        - name: hello-db
+          port: 80

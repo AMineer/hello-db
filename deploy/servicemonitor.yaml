@@ -1,0 +1,14 @@
+# Prometheus (kube-prometheus-stack) scrapes the metrics port of this Service.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: hello-db
+  labels:
+    app.kubernetes.io/name: hello-db
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hello-db
+  endpoints:
+    - port: metrics
+      interval: 30s
