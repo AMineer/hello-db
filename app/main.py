@@ -20,16 +20,26 @@ METRICS_PORT = int(os.environ.get("METRICS_PORT", "9113"))
 REQUESTS = Counter("hello_db_requests_total", "HTTP requests", ["path", "code"])
 QUERY_SECONDS = Histogram("hello_db_query_seconds", "Database time per request")
 
-pool = ConnectionPool(DATABASE_URL, min_size=1, max_size=5, open=False)
+pool = ConnectionPool(
+    DATABASE_URL,
+    min_size=1,
+    max_size=5,
+    open=False,
+    check=ConnectionPool.check_connection,  # drop stale connections after a DB restart
+)
 ready = threading.Event()
 
 
 def init_db():
-    """Create the table once the database accepts connections."""
+    """Create the table once the database accepts connections.
+
+    The pool is opened once, without waiting, and keeps retrying connections in
+    the background. A failed open(wait=True) closes a pool for good, so this
+    loop only borrows connections with a timeout.
+    """
     while True:
         try:
-            pool.open(wait=True, timeout=10)
-            with pool.connection() as conn:
+            with pool.connection(timeout=5) as conn:
                 conn.execute(
                     "CREATE TABLE IF NOT EXISTS hits ("
                     " id bigserial PRIMARY KEY,"
@@ -91,6 +101,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     start_http_server(METRICS_PORT)
+    pool.open()
     threading.Thread(target=init_db, daemon=True).start()
     print(f"listening on :{PORT}, metrics on :{METRICS_PORT}", flush=True)
     ThreadingHTTPServer(("", PORT), Handler).serve_forever()
