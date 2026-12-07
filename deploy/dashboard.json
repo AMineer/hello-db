@@ -66,14 +66,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(nginx_http_requests_total{namespace=\"hello-db\"}[5m]))"
+          "expr": "sum(rate(hello_db_requests_total{namespace=\"hello-db\",path=\"/\"}[5m]))"
         }
       ]
     },
     {
       "id": 3,
       "type": "stat",
-      "title": "Active connections",
+      "title": "DB query p95",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -91,9 +91,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(nginx_connections_active{namespace=\"hello-db\"})"
+          "expr": "histogram_quantile(0.95, sum(rate(hello_db_query_seconds_bucket{namespace=\"hello-db\"}[5m])) by (le))"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
     },
     {
       "id": 4,
@@ -137,7 +142,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(nginx_http_requests_total{namespace=\"hello-db\"}[5m]))",
+          "expr": "sum(rate(hello_db_requests_total{namespace=\"hello-db\",path=\"/\"}[5m]))",
           "legendFormat": "requests",
           "datasource": {
             "type": "prometheus",
@@ -228,7 +233,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Connections",
+      "title": "Errors / s (5xx)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -242,8 +247,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(nginx_connections_active{namespace=\"hello-db\"})",
-          "legendFormat": "active",
+          "expr": "sum(rate(hello_db_requests_total{namespace=\"hello-db\",code=~\"5..\"}[5m]))",
+          "legendFormat": "5xx",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -254,7 +259,8 @@
         "defaults": {
           "custom": {
             "fillOpacity": 10
-          }
+          },
+          "unit": "reqps"
         },
         "overrides": []
       }
@@ -285,7 +291,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{namespace=\"hello-db\",app=\"hello-db\"} != \"kube-probe\" != \"stub_status\""
+          "expr": "{namespace=\"hello-db\",app=\"hello-db\"} != \"kube-probe\""
         }
       ]
     }
